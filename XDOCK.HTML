@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WMS Cross-Docking Methods - Comparison</title>
+    <style>
+        /* --- Basic Setup --- */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #333;
+        }
+
+        /* --- Main Container --- */
+        .container {
+            width: 900px;
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            padding: 40px;
+            box-sizing: border-box;
+            margin-bottom: 30px;
+        }
+        
+        h1, h2, h3 {
+            text-align: center;
+        }
+        h1 { font-size: 2.8em; color: #0073b1; margin-bottom: 20px; }
+        h2 { font-size: 2.2em; color: #1e3a56; margin-top: 0; margin-bottom: 10px;}
+        h3 { font-size: 1.5em; color: #333; margin-top: 0; margin-bottom: 30px; border-bottom: 2px solid #eee; padding-bottom: 15px;}
+        p { font-size: 1.1em; line-height: 1.6; text-align: center; max-width: 80%; margin: 0 auto 20px auto; }
+        
+        /* --- Static Diagram Styling --- */
+        .static-diagram-container {
+            border: 2px solid #ccc; 
+            width: 80%; 
+            text-align: center; 
+            padding: 10px; 
+            background: #f9f9f9;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+        .static-diagram-zone {
+            border: 2px dashed #999; 
+            padding: 15px; 
+            flex-basis: 40%;
+        }
+        .static-diagram-arrow {
+            font-size: 2.5em;
+        }
+
+        /* --- Canvas & Button Styling --- */
+        .canvas-container {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+        canvas {
+            background-color: #f9f9f9;
+            border: 2px solid #ccc;
+            border-radius: 5px;
+            display: block;
+        }
+        .start-btn {
+            background-color: #0073b1;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 10px 20px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            width: 150px; /* Give a fixed width */
+        }
+        .start-btn:hover {
+            background-color: #005a8c;
+        }
+        .start-btn.stop {
+            background-color: #d83b01; /* Red color for stop */
+        }
+        .start-btn.stop:hover {
+            background-color: #a82a00;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Method 1: Flow-thru Crossdock</h1>
+        
+        <h3>Part 1: The Static Layout</h3>
+        <p>Pre-planned process where inbound goods from multiple POs are immediately moved from receiving to shipping lanes. The destinations are known before arrival via <b>PO-to-Order links</b>.</p>
+        <div class="static-diagram-container">
+            <div class="static-diagram-zone" style="background: #fff9c4;"><b>INBOUND STAGE</b></div>
+            <div class="static-diagram-arrow" style="color: #0073b1;">&rarr;</div>
+            <div class="static-diagram-zone" style="background: #c8e6c9;"><b>OUTBOUND CROSSDOCK LANES</b></div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h3>Part 2: The Live Animation (Flow-thru)</h3>
+        <p>Watch how goods are allocated via PO links and then moved from an inbound stage to specific outbound customer lanes.</p>
+        <div class="canvas-container">
+            <canvas id="flowThruCanvas" width="800" height="400"></canvas>
+            <button id="startFlowThruBtn" class="start-btn">Start Animation</button>
+        </div>
+    </div>
+
+    <hr style="width: 80%; border: 1px solid #ddd; margin: 20px 0 40px 0;">
+
+    <div class="container">
+        <h1>Method 2: Opportunistic Crossdock</h1>
+        
+        <h3>Part 1: The Static Layout</h3>
+        <p>The system identifies an opportunity to use incoming goods to fill an existing order, redirecting a portion to shipping and the remainder to storage.</p>
+        <div class="static-diagram-container" style="flex-direction: column;">
+             <div class="static-diagram-zone" style="background: #e3f2fd; width: 80%; margin-bottom: 10px;"><b>INBOUND DOCK</b><br>(Goods Arrive)</div>
+             <div class="static-diagram-arrow" style="color: #00796b;">&darr;</div>
+             <div style="display: flex; width: 100%; justify-content: space-around;">
+                <div class="static-diagram-zone" style="background: #e0f7fa; flex-basis: 45%;"><b>BULK STORAGE</b></div>
+                <div class="static-diagram-zone" style="background: #c8e6c9; flex-basis: 45%;"><b>SHIPPING DOCK</b><br>(With Crossdock Lanes)</div>
+             </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h3>Part 2: The Live Animation (Opportunistic)</h3>
+        <p>Watch the WMS split an inbound receipt—sending some items to shipping for an open order and the rest to bulk storage.</p>
+        <div class="canvas-container">
+            <canvas id="opportunisticCanvas" width="800" height="400"></canvas>
+            <button id="startOpportunisticBtn" class="start-btn">Start Animation</button>
+        </div>
+    </div>
+
+    <hr style="width: 80%; border: 1px solid #ddd; margin: 20px 0 40px 0;">
+
+    <div class="container">
+        <h1>Method 3: Crossdock Put to Store</h1>
+        
+        <h3>Part 1: The Static Layout</h3>
+        <p>Goods from inbound and forward pick locations are brought to an induction point, sorted into a customer grid, and then moved to outbound lanes.</p>
+        <div class="static-diagram-container">
+            <div style="display: flex; flex-direction: column; flex-basis: 30%;">
+                 <div class="static-diagram-zone" style="background: #e3f2fd;"><b>INBOUND</b></div>
+                 <div class="static-diagram-zone" style="background: #ffecb3;"><b>FORWARD PICK</b></div>
+            </div>
+            <div class="static-diagram-arrow" style="color: #00796b;">&rarr;</div>
+            <div class="static-diagram-zone" style="background: #fff9c4; flex-basis: 30%;"><b>INDUCTION & GRID SORTING</b></div>
+            <div class="static-diagram-arrow" style="color: #00796b;">&rarr;</div>
+            <div class="static-diagram-zone" style="background: #c8e6c9; flex-basis: 30%;"><b>OUTBOUND LANES</b></div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h3>Part 2: The Live Animation (Put to Store)</h3>
+        <p>Watch as mixed inbound goods are sorted into specific store lanes before being loaded onto outbound trucks.</p>
+        <div class="canvas-container">
+            <canvas id="putToStoreCanvas" width="800" height="400"></canvas>
+            <button id="startPutToStoreBtn" class="start-btn">Start Animation</button>
+        </div>
+    </div>
+
+    <script>
+        // --- UNIVERSAL DRAWING FUNCTIONS ---
+        function drawForklift(ctx, r) {
+            ctx.fillStyle = r.color;
+            ctx.fillRect(r.x, r.y, r.w, r.h);
+            ctx.fillRect(r.x + r.w * 0.6, r.y - r.h * 0.8, r.w * 0.4, r.h * 1.2);
+            ctx.fillRect(r.x - r.w * 0.5, r.y + r.h * 0.8, r.w * 0.7, r.h * 0.2);
+            ctx.beginPath();
+            ctx.arc(r.x + r.w * 0.2, r.y + r.h * 1.2, r.h * 0.4, 0, Math.PI * 2);
+            ctx.arc(r.x + r.w * 0.8, r.y + r.h * 1.2, r.h * 0.4, 0, Math.PI * 2);
+            ctx.fillStyle = '#333';
+            ctx.fill();
+        }
+
+        function drawPerson(ctx, p) {
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y - p.r, p.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p.x, p.y + p.r * 2);
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 12px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(p.label || 'Worker', p.x, p.y - p.r * 2.8);
+        }
+
+        function drawTruck(ctx, t) {
+            ctx.fillStyle = '#607d8b';
+            ctx.fillRect(t.x, t.y, 40, 50);
+            ctx.fillStyle = t.color;
+            ctx.fillRect(t.x + 40, t.y, 100, 50);
+            ctx.fillStyle = '#263238';
+            ctx.beginPath();
+            ctx.arc(t.x + 20, t.y + 55, 10, 0, Math.PI * 2);
+            ctx.arc(t.x + 80, t.y + 55, 10, 0, Math.PI * 2);
+            ctx.arc(t.x + 120, t.y + 55, 10, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawStatus(ctx, text, color, y, canvasWidth) {
+            ctx.fillStyle = color;
+            ctx.font = 'bold 16px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(text, canvasWidth / 2, y);
+        }
+
+        function drawZoneWithBottomText(ctx, zone) {
+            ctx.fillStyle = zone.color;
+            ctx.fillRect(zone.x, zone.y, zone.w, zone.h);
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 14px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(zone.label, zone.x + zone.w / 2, zone.y + zone.h - 10);
+        }
+        
+        function drawFloatingTaskBox(ctx, character, text) {
+            ctx.fillStyle = character.color;
+            ctx.font = 'bold 14px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(text, character.x, character.y - 35);
+        }
+
+        // --- ANIMATION 1: FLOW-THRU ---
+        let flowThruCtrl = null;
+        const flowThruBtn = document.getElementById('startFlowThruBtn');
+        flowThruBtn.addEventListener('click', () => {
+            if (flowThruCtrl) {
+                cancelAnimationFrame(flowThruCtrl);
+                flowThruCtrl = null;
+                flowThruBtn.textContent = 'Start Animation';
+                flowThruBtn.classList.remove('stop');
+            } else {
+                startFlowThruAnimation();
+                flowThruBtn.textContent = 'Stop Animation';
+                flowThruBtn.classList.add('stop');
+            }
+        });
+
+        function startFlowThruAnimation() {
+            const canvas = document.getElementById('flowThruCanvas');
+            const ctx = canvas.getContext('2d');
+            const zones = {
+                inbound: { x: 10, y: 10, w: 385, h: 380, label: 'INBOUND STAGE', color: '#e3f2fd' },
+                outbound: { x: 405, y: 10, w: 385, h: 380, label: 'OUTBOUND DOCK', color: '#c8e6c9' }
+            };
+            let boxes, worker, startTime;
+
+            function reset() {
+                startTime = null;
+                boxes = [];
+                worker = { x: 350, y: 350, r: 10, color: '#00796b', speed: 2, state: 'idle', carrying: [], home: {x: 350, y: 350} };
+            }
+
+            function animate(timestamp) {
+                if (!startTime) startTime = timestamp;
+                const elapsedTime = timestamp - startTime;
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                Object.values(zones).forEach(zone => drawZoneWithBottomText(ctx, zone));
+
+                ctx.strokeStyle = '#aaa';
+                ctx.setLineDash([2,2]);
+                const laneY_A = zones.outbound.y + zones.outbound.h / 4;
+                const laneY_B = zones.outbound.y + (zones.outbound.h * 3 / 4);
+                ctx.beginPath();
+                ctx.moveTo(zones.outbound.x, laneY_A);
+                ctx.lineTo(zones.outbound.x + zones.outbound.w, laneY_A);
+                ctx.moveTo(zones.outbound.x, laneY_B);
+                ctx.lineTo(zones.outbound.x + zones.outbound.w, laneY_B);
+                ctx.stroke();
+                ctx.fillStyle = '#666';
+                ctx.font = 'bold 12px Arial';
+                ctx.fillText('Crossdock Lane A (SO-X)', zones.outbound.x + zones.outbound.w / 2, laneY_A - 10);
+                ctx.fillText('Crossdock Lane B (SO-Y)', zones.outbound.x + zones.outbound.w / 2, laneY_B - 10);
+                ctx.setLineDash([]);
+
+
+                if (elapsedTime < 3000) {
+                    drawStatus(ctx, 'SO-X links to PO-1. SO-Y links to PO-2.', '#0073b1', 50, canvas.width);
+                }
+
+                if (elapsedTime > 3000 && boxes.length === 0) {
+                    boxes.push({x: 100, y: 180, color: '#ff6f00', customer: 'A', state: 'at_staging'});
+                    boxes.push({x: 130, y: 180, color: '#1a237e', customer: 'B', state: 'at_staging'});
+                    boxes.push({x: 160, y: 180, color: '#ff6f00', customer: 'A', state: 'at_staging'});
+                    boxes.push({x: 190, y: 180, color: '#1a237e', customer: 'B', state: 'at_staging'});
+                }
+                
+                if (elapsedTime > 5000 && elapsedTime < 9000) {
+                    drawStatus(ctx, 'Goods from PO-1 & PO-2 arrive and are allocated.', '#0073b1', 50, canvas.width);
+                }
+                
+                if (elapsedTime > 9000 && worker.state === 'idle') {
+                     drawStatus(ctx, 'Worker sorts goods to assigned lanes.', '#0073b1', 50, canvas.width);
+                     worker.state = 'fetching_B';
+                }
+
+                if (worker.state === 'fetching_B') {
+                    const target = boxes.find(b => b.state === 'at_staging' && b.customer === 'B');
+                    if (target) {
+                        if (worker.y > target.y) worker.y -= worker.speed;
+                        else if (worker.x > target.x) worker.x -= worker.speed;
+                        else {
+                            worker.carrying = boxes.filter(b => b.state === 'at_staging' && b.customer === 'B');
+                            worker.carrying.forEach(b => b.state = 'carried');
+                            worker.state = 'delivering_B';
+                        }
+                    } else { 
+                        worker.state = 'fetching_A';
+                    }
+                } else if (worker.state === 'delivering_B') {
+                    const targetX = zones.outbound.x + 50;
+                    const targetY = laneY_B - 50;
+                    if (worker.x < targetX) worker.x += worker.speed;
+                    else if (worker.y > targetY) worker.y -= worker.speed;
+                    else {
+                        worker.carrying.forEach(b => b.state = 'done');
+                        worker.carrying = [];
+                        worker.state = 'returning_from_B';
+                    }
+                } else if (worker.state === 'returning_from_B') {
+                    if (worker.y < worker.home.y) worker.y += worker.speed;
+                    else if (worker.x > worker.home.x) worker.x -= worker.speed;
+                    else worker.state = 'fetching_A';
+                } else if (worker.state === 'fetching_A') {
+                    const target = boxes.find(b => b.state === 'at_staging' && b.customer === 'A');
+                    if (target) {
+                        if (worker.y > target.y) worker.y -= worker.speed;
+                        else if (worker.x > target.x) worker.x -= worker.speed;
+                        else {
+                            worker.carrying = boxes.filter(b => b.state === 'at_staging' && b.customer === 'A');
+                            worker.carrying.forEach(b => b.state = 'carried');
+                            worker.state = 'delivering_A';
+                        }
+                    } else { 
+                        worker.state = 'done';
+                    }
+                } else if (worker.state === 'delivering_A') {
+                    const targetX = zones.outbound.x + 50;
+                    const targetY = laneY_A - 50;
+                     if (worker.x < targetX) worker.x += worker.speed;
+                    else if (worker.y > targetY) worker.y -= worker.speed;
+                    else {
+                        worker.carrying.forEach(b => b.state = 'done');
+                        worker.carrying = [];
+                        worker.state = 'done';
+                    }
+                }
+
+                boxes.forEach((box, i) => {
+                    if (box.state === 'carried') {
+                        box.x = worker.x + 5;
+                        box.y = worker.y + 5 + (i * 5);
+                    }
+                    ctx.fillStyle = box.color;
+                    ctx.fillRect(box.x, box.y, 20, 20);
+                });
+                
+                drawPerson(ctx, worker);
+
+                if (elapsedTime > 25000) reset();
+                flowThruCtrl = requestAnimationFrame(animate);
+            }
+            reset();
+            animate();
+        }
+
+        // --- ANIMATION 2: OPPORTUNISTIC ---
+        let opportunisticCtrl = null;
+        const opportunisticBtn = document.getElementById('startOpportunisticBtn');
+        opportunisticBtn.addEventListener('click', () => {
+            if (opportunisticCtrl) {
+                cancelAnimationFrame(opportunisticCtrl);
+                opportunisticCtrl = null;
+                opportunisticBtn.textContent = 'Start Animation';
+                opportunisticBtn.classList.remove('stop');
+            } else {
+                startOpportunisticAnimation();
+                opportunisticBtn.textContent = 'Stop Animation';
+                opportunisticBtn.classList.add('stop');
+            }
+        });
+
+        function startOpportunisticAnimation() {
+            const canvas = document.getElementById('opportunisticCanvas');
+            const ctx = canvas.getContext('2d');
+            const zones = {
+                bulk: { x: 405, y: 10, w: 385, h: 180, color: '#e0f7fa', label: 'BULK STORAGE' },
+                inbound: { x: 10, y: 10, w: 385, h: 380, color: '#e3f2fd', label: 'INBOUND DOCK' },
+                shipping: { x: 405, y: 200, w: 385, h: 190, color: '#c8e6c9', label: 'SHIPPING' }
+            };
+            let picker, forklift, inboundItems, startTime;
+
+            function reset(){
+                startTime = null;
+                picker = { x: 200, y: 350, r: 10, color: '#c2185b', speed: 2, state: 'idle', label: 'Picker' };
+                forklift = { x: 250, y: 350, w: 40, h: 20, color: '#00796b', speed: 2, state: 'idle' };
+                inboundItems = [];
+            }
+
+            function animate(timestamp) {
+                if (!startTime) startTime = timestamp;
+                const elapsedTime = timestamp - startTime;
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                Object.values(zones).forEach(zone => drawZoneWithBottomText(ctx, zone));
+
+                const shippingZone = zones.shipping;
+                const laneWidth = shippingZone.w / 2 - 15;
+                const laneHeight = shippingZone.h - 40;
+                const lane1X = shippingZone.x + 10;
+                const lane2X = shippingZone.x + 10 + laneWidth + 10;
+                const laneY = shippingZone.y + 30;
+                ctx.strokeStyle = '#666';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([2, 2]);
+                ctx.strokeRect(lane1X, laneY, laneWidth, laneHeight);
+                ctx.fillStyle = '#666';
+                ctx.font = 'bold 12px Arial';
+                ctx.fillText('Lane 1', lane1X + laneWidth / 2, laneY + laneHeight - 5);
+                ctx.strokeRect(lane2X, laneY, laneWidth, laneHeight);
+                ctx.fillText('Lane 2', lane2X + laneWidth / 2, laneY + laneHeight - 5);
+                ctx.setLineDash([]);
+                
+                if (elapsedTime > 1000 && inboundItems.length === 0) {
+                     for(let i=0; i<4; i++) {
+                         inboundItems.push({x: 50 + i*25, y: 200, size: 20, color: '#00796b', state: 'waiting'});
+                     }
+                }
+                
+                if (elapsedTime > 2000 && inboundItems.length > 0 && inboundItems[0].state === 'waiting') {
+                    drawStatus(ctx, '400 units arrive. Demand for 200 exists.', '#d32f2f', 50, canvas.width);
+                    if (elapsedTime > 5000) {
+                        inboundItems.forEach((item, i) => {
+                            item.state = i < 2 ? 'crossdock_task' : 'putaway_task';
+                        });
+                        picker.state = 'fetching';
+                        forklift.state = 'fetching';
+                    }
+                }
+
+                const deliveryTargetX = lane1X + laneWidth / 2;
+                const deliveryTargetY = laneY + 20;
+                if (picker.state === 'fetching') {
+                    const target = inboundItems.find(i => i.state === 'crossdock_task');
+                    if (target) {
+                        if (picker.x < target.x) picker.x += picker.speed;
+                        if (picker.y > target.y) picker.y -= picker.speed;
+                        if (picker.x >= target.x && picker.y <= target.y) {
+                            target.state = 'picked_by_picker';
+                        }
+                    } else {
+                        picker.state = 'delivering';
+                    }
+                } else if (picker.state === 'delivering') {
+                    if (picker.y < deliveryTargetY) picker.y += picker.speed;
+                    else if (picker.x < deliveryTargetX) picker.x += picker.speed;
+                }
+                
+                if (forklift.state === 'fetching') {
+                    const target = inboundItems.find(i => i.state === 'putaway_task');
+                    if (target) {
+                        if (forklift.x > target.x) forklift.x -= forklift.speed;
+                         if (forklift.y > target.y) forklift.y -= forklift.speed;
+                        if (forklift.x <= target.x && forklift.y <= target.y) {
+                            target.state = 'picked_by_forklift';
+                        }
+                    } else {
+                        forklift.state = 'delivering';
+                    }
+                } else if (forklift.state === 'delivering') {
+                     if (forklift.y > zones.bulk.y + 50) forklift.y -= forklift.speed;
+                     else if (forklift.x < zones.bulk.x + 50) forklift.x += forklift.speed;
+                }
+
+                drawPerson(ctx, picker);
+                drawForklift(ctx, forklift);
+                
+                if (picker.state !== 'idle') {
+                    drawFloatingTaskBox(ctx, picker, 'Crossdock 200 to demand');
+                }
+                if (forklift.state !== 'idle') {
+                    drawFloatingTaskBox(ctx, forklift, 'Putaway 200 like normal');
+                }
+
+                inboundItems.forEach(item => {
+                    if(item.state === 'picked_by_picker') {
+                        item.x = picker.x + 5; item.y = picker.y + 5;
+                    } else if (item.state === 'picked_by_forklift') {
+                        item.x = forklift.x - 10; item.y = forklift.y + 10;
+                    }
+                    ctx.fillStyle = item.color;
+                    ctx.fillRect(item.x, item.y, item.size, item.size);
+                });
+
+                if (elapsedTime > 20000) reset();
+                opportunisticCtrl = requestAnimationFrame(animate);
+            }
+            reset();
+            animate();
+        }
+
+        // --- ANIMATION 3: PUT TO STORE ---
+        let putToStoreCtrl = null;
+        const putToStoreBtn = document.getElementById('startPutToStoreBtn');
+        putToStoreBtn.addEventListener('click', () => {
+            if (putToStoreCtrl) {
+                cancelAnimationFrame(putToStoreCtrl);
+                putToStoreCtrl = null;
+                putToStoreBtn.textContent = 'Start Animation';
+                putToStoreBtn.classList.remove('stop');
+            } else {
+                startPutToStoreAnimation();
+                putToStoreBtn.textContent = 'Stop Animation';
+                putToStoreBtn.classList.add('stop');
+            }
+        });
+
+        function startPutToStoreAnimation() {
+            const canvas = document.getElementById('putToStoreCanvas');
+            const ctx = canvas.getContext('2d');
+            const zones = {
+                inbound: { x: 10, y: 10, w: 180, h: 185, label: 'INBOUND', color: '#e3f2fd' },
+                forwardPick: { x: 10, y: 205, w: 180, h: 185, label: 'FORWARD PICK', color: '#ffecb3' },
+                grid: { x: 200, y: 10, w: 390, h: 380, label: 'INDUCTION & GRID', color: '#fff9c4' },
+                outbound: { x: 600, y: 10, w: 190, h: 380, label: 'OUTBOUND', color: '#c8e6c9' }
+            };
+            let workers, boxes, mainPhase;
+
+            function reset() { 
+                mainPhase = 'START';
+                boxes = [];
+                workers = {
+                    inbound: { x: 100, y: 150, r: 10, color: '#0288d1', speed: 2, state: 'idle', carrying: null, home: {x: 100, y: 150}, label: 'Inbound' },
+                    forwardPick: { x: 100, y: 350, r: 10, color: '#c2185b', speed: 2, state: 'idle', carrying: null, home: {x: 100, y: 350}, label: 'Picker' },
+                    sorter: { x: 300, y: 350, r: 10, color: '#000000', speed: 2, state: 'idle', carrying: null, home: {x: 300, y: 350}, label: 'Sorter' },
+                    outbound: { x: 700, y: 200, r: 10, color: '#00796b', speed: 2, state: 'idle', carrying: [], home: {x: 700, y: 200}, label: 'Outbound' }
+                };
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                Object.values(zones).forEach(zone => drawZoneWithBottomText(ctx, zone));
+
+                const gridX = zones.grid.x + 20, gridY = zones.grid.y + 20;
+                ctx.strokeStyle = '#aaa';
+                ctx.strokeRect(gridX, gridY, 100, 100);
+                ctx.strokeRect(gridX, gridY + 110, 100, 100);
+                ctx.fillStyle = '#666';
+                ctx.fillText('Grid A', gridX + 50, gridY + 95);
+                ctx.fillText('Grid B', gridX + 50, gridY + 205);
+
+                if (mainPhase === 'START') {
+                    boxes.push({id: 1, x: 50, y: 250, color: '#ff6f00', customer: 'A', state: 'at_forward_pick', source: 'pick'});
+                    boxes.push({id: 2, x: 50, y: 50, color: '#1a237e', customer: 'B', state: 'at_inbound', source: 'inbound'});
+                    boxes.push({id: 3, x: 80, y: 50, color: '#1a237e', customer: 'B', state: 'at_inbound', source: 'inbound'});
+                    mainPhase = 'PICKER_MOVE';
+                }
+
+                const inductionPoint = workers.sorter.home;
+
+                if (mainPhase === 'PICKER_MOVE') {
+                    const worker = workers.forwardPick;
+                    if (worker.state === 'idle') worker.state = 'fetching';
+                    
+                    if (worker.state === 'fetching') {
+                        const target = boxes.find(b => b.id === 1);
+                        if (Math.abs(worker.x - target.x) > worker.speed) worker.x -= worker.speed;
+                        else {
+                            worker.carrying = target;
+                            target.state = 'carried';
+                            worker.state = 'delivering';
+                        }
+                    } else if (worker.state === 'delivering') {
+                        if (Math.abs(worker.y - inductionPoint.y) > worker.speed) worker.y -= worker.speed;
+                        else if (Math.abs(worker.x - inductionPoint.x) > worker.speed) worker.x += worker.speed;
+                        else {
+                            worker.carrying.state = 'at_induction';
+                            worker.carrying = null;
+                            worker.state = 'returning';
+                        }
+                    } else if (worker.state === 'returning') {
+                        if (Math.abs(worker.x - worker.home.x) > worker.speed) worker.x -= worker.speed;
+                        else if (Math.abs(worker.y - worker.home.y) > worker.speed) worker.y += worker.speed;
+                        else {
+                            worker.state = 'done';
+                            mainPhase = 'SORTER_MOVE_1';
+                        }
+                    }
+                }
+                
+                if (mainPhase === 'SORTER_MOVE_1' || mainPhase === 'SORTER_MOVE_2' || mainPhase === 'SORTER_MOVE_3') {
+                     const worker = workers.sorter;
+                     const target = boxes.find(b => b.state === 'at_induction');
+                     if (worker.state === 'idle') worker.state = 'fetching';
+
+                     if (worker.state === 'fetching') {
+                         if (target) {
+                            worker.carrying = target;
+                            target.state = 'carried';
+                            worker.state = 'delivering_up';
+                         } else {
+                             if (mainPhase === 'SORTER_MOVE_1') mainPhase = 'INBOUND_MOVE_1';
+                             else if (mainPhase === 'SORTER_MOVE_2') mainPhase = 'INBOUND_MOVE_2';
+                             else if (mainPhase === 'SORTER_MOVE_3') mainPhase = 'OUTBOUND_MOVE';
+                         }
+                     } else if (worker.state === 'delivering_up') {
+                         const gridTargetY = worker.carrying.customer === 'A' ? gridY + 50 : gridY + 160;
+                         if (worker.y > gridTargetY) worker.y -= worker.speed;
+                         else worker.state = 'delivering_left';
+                     } else if (worker.state === 'delivering_left') {
+                         const gridTargetX = gridX + 50;
+                         if (worker.x > gridTargetX) worker.x -= worker.speed;
+                         else {
+                             worker.carrying.state = worker.carrying.customer === 'A' ? 'in_grid_A' : 'in_grid_B';
+                             worker.carrying = null;
+                             worker.state = 'returning_right';
+                         }
+                     } else if (worker.state === 'returning_right') {
+                         if (worker.x < worker.home.x) worker.x += worker.speed;
+                         else worker.state = 'returning_down';
+                     } else if (worker.state === 'returning_down') {
+                         if (worker.y < worker.home.y) worker.y += worker.speed;
+                         else worker.state = 'idle';
+                     }
+                }
+
+                if (mainPhase === 'INBOUND_MOVE_1' || mainPhase === 'INBOUND_MOVE_2') {
+                    const worker = workers.inbound;
+                    const target = boxes.find(b => b.state === 'at_inbound');
+                    if (worker.state === 'idle') worker.state = 'fetching';
+
+                    if (worker.state === 'fetching') {
+                        if (target) {
+                           if (Math.abs(worker.x - target.x) > worker.speed) worker.x -= worker.speed;
+                            else {
+                                worker.carrying = target;
+                                target.state = 'carried';
+                                worker.state = 'delivering';
+                            }
+                        }
+                    } else if (worker.state === 'delivering') {
+                        if (Math.abs(worker.y - inductionPoint.y) > worker.speed) worker.y += worker.speed;
+                        else if (Math.abs(worker.x - inductionPoint.x) > worker.speed) worker.x += worker.speed;
+                        else {
+                            worker.carrying.state = 'at_induction';
+                            worker.carrying = null;
+                            worker.state = 'returning';
+                        }
+                    } else if (worker.state === 'returning') {
+                         if (Math.abs(worker.x - worker.home.x) > worker.speed) worker.x -= worker.speed;
+                         else if (Math.abs(worker.y - worker.home.y) > worker.speed) worker.y -= worker.speed;
+                         else {
+                            worker.state = 'idle';
+                            mainPhase = mainPhase === 'INBOUND_MOVE_1' ? 'SORTER_MOVE_2' : 'SORTER_MOVE_3';
+                         }
+                    }
+                }
+                
+                if (mainPhase === 'OUTBOUND_MOVE') {
+                     const worker = workers.outbound;
+                     if (worker.state === 'idle') worker.state = 'fetching_A';
+                     
+                     if (worker.state === 'fetching_A') {
+                         const gridTarget = {x: gridX + 50, y: gridY + 50};
+                         if (Math.abs(worker.x - gridTarget.x) > 2) worker.x -= worker.speed;
+                         else if (Math.abs(worker.y - gridTarget.y) > 2) worker.y -= worker.speed;
+                         else {
+                             worker.carrying = boxes.filter(b => b.state === 'in_grid_A');
+                             worker.carrying.forEach(b => b.state = 'carried_out');
+                             worker.state = 'delivering_A';
+                         }
+                     } else if (worker.state === 'delivering_A') {
+                         const outboundTarget = {x: zones.outbound.x + 50, y: zones.outbound.y + 100};
+                         if (Math.abs(worker.y - outboundTarget.y) > 2) worker.y += worker.speed;
+                         else if (Math.abs(worker.x - outboundTarget.x) > 2) worker.x += worker.speed;
+                         else {
+                             worker.carrying.forEach(b => b.state = 'done');
+                             worker.carrying = [];
+                             worker.state = 'fetching_B';
+                         }
+                     } else if (worker.state === 'fetching_B') {
+                         const gridTarget = {x: gridX + 50, y: gridY + 160};
+                         if (Math.abs(worker.y - gridTarget.y) > 2) worker.y += worker.speed;
+                         else if (Math.abs(worker.x - gridTarget.x) > 2) worker.x -= worker.speed;
+                         else {
+                             worker.carrying = boxes.filter(b => b.state === 'in_grid_B');
+                             worker.carrying.forEach(b => b.state = 'carried_out');
+                             worker.state = 'delivering_B';
+                         }
+                     } else if (worker.state === 'delivering_B') {
+                         const outboundTarget = {x: zones.outbound.x + 50, y: zones.outbound.y + 200};
+                         if (Math.abs(worker.x - outboundTarget.x) > 2) worker.x += worker.speed;
+                         else {
+                             worker.carrying.forEach(b => b.state = 'done');
+                             worker.carrying = [];
+                             worker.state = 'done';
+                         }
+                     }
+                }
+
+
+                boxes.forEach(box => {
+                    Object.values(workers).forEach(w => {
+                        if (w.carrying === box) {
+                            box.x = w.x + 5; box.y = w.y + 5;
+                        }
+                    });
+                    if (box.state === 'in_grid_A') {
+                        box.x = gridX + 25; box.y = gridY + 25;
+                    } else if (box.state === 'in_grid_B') {
+                        box.x = gridX + 25; box.y = gridY + 135;
+                    } else if (box.state === 'carried_out') {
+                        const index = workers.outbound.carrying.indexOf(box);
+                        box.x = workers.outbound.x + 5; 
+                        box.y = workers.outbound.y + 5 + (index * 25);
+                    } else if (box.state === 'done') {
+                        const isCustomerA = box.customer === 'A';
+                        const finalX = zones.outbound.x + 50;
+                        const finalY = isCustomerA ? zones.outbound.y + 100 : zones.outbound.y + 200;
+                        box.x = finalX;
+                        box.y = finalY;
+                    }
+                    ctx.fillStyle = box.color;
+                    ctx.fillRect(box.x, box.y, 20, 20);
+                });
+                
+                Object.values(workers).forEach(w => drawPerson(ctx, w));
+
+                putToStoreCtrl = requestAnimationFrame(animate);
+            }
+            reset();
+            animate();
+        }
+
+    </script>
+
+</body>
+</html>
