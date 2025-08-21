@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compact Warehouse Workflows with Tooltips</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Base styles for the page */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* slate-50 */
+            display: flex;
+            align-items: center; /* Center vertically */
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        /* Styles for the connecting arrows */
+        .arrow {
+            position: relative;
+            width: 100%;
+            height: 2px;
+            background-color: #94a3b8; /* slate-400 */
+            flex-grow: 1;
+            align-self: center;
+            min-width: 0.5rem; /* Shortened arrow */
+        }
+        .arrow::after {
+            content: '';
+            position: absolute;
+            right: -1px;
+            top: -4px;
+            width: 0;
+            height: 0;
+            border-top: 5px solid transparent;
+            border-bottom: 5px solid transparent;
+            border-left: 7px solid #94a3b8; /* slate-400 */
+        }
+        
+        /* Force horizontal layout for workflow steps */
+        .workflow-steps {
+            display: flex;
+            flex-direction: row;
+            align-items: stretch;
+            justify-content: space-between;
+        }
+
+        /* --- Tooltip Styles --- */
+        .has-tooltip {
+            position: relative;
+        }
+        .tooltip {
+            position: absolute;
+            bottom: 100%; /* Position above the element */
+            left: 50%;
+            transform: translateX(-50%);
+            margin-bottom: 10px; /* Space between element and tooltip */
+            background-color: #1e293b; /* slate-800 */
+            color: #fff;
+            text-align: left; /* Align text to the left for readability */
+            padding: 8px 12px;
+            border-radius: 6px;
+            z-index: 10;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+            width: 250px; /* Set a fixed width for the tooltip */
+            font-size: 0.75rem;
+            line-height: 1.4;
+            pointer-events: none; /* Allow clicks to pass through */
+        }
+        .tooltip.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        .tooltip .wms-func {
+            font-weight: 600;
+            color: #7dd3fc; /* sky-300 */
+            display: block;
+            margin-top: 4px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Main container for all workflow sections -->
+    <div id="main-container" class="w-full max-w-screen-xl flex flex-col items-center gap-4 relative">
+
+        <!-- Inbound Flow Section -->
+        <div class="bg-white p-4 rounded-xl shadow-md border border-slate-200 w-full">
+            <h2 class="text-base font-bold text-slate-700 mb-4 text-center">Inbound Flow</h2>
+            <div class="workflow-steps gap-1">
+                <div class="has-tooltip flex flex-col items-center text-center gap-1 p-2 rounded-md bg-slate-100 border border-slate-200 min-w-[90px] flex-shrink-0">
+                    <i data-lucide="file-up" class="w-6 h-6 text-amber-600"></i>
+                    <span class="text-slate-800 text-xs font-medium leading-tight">Inbound Docs<br>ERP Upload</span>
+                    <div class="tooltip">ASN data is uploaded to the WMS, detailing the expected delivery contents. <span class="wms-func">WMS: ASN Management</span></div>
+                </div>
+                <div class="arrow"></div>
+                <div id="pre-receiving-inbound" class="has-tooltip flex flex-col items-center text-center gap-1 p-2 rounded-md bg-slate-100 border border-slate-200 min-w-[90px] flex-shrink-0">
+                    <i data-lucide="package-search" class="w-6 h-6 text-blue-700"></i>
+                    <span class="text-slate-800 text-xs font-medium leading-tight">Pre-receiving</span>
+                    <div class="tooltip">The warehouse prepares for arrival by allocating dock doors and staging areas based on ASN data. <span class="wms-func">WMS: Dock & Yard Management</span></div>
+                </div>
+                <div class="arrow"></div>
+                <div class="has-tooltip flex flex-col items-center text-center gap-1 p-2 rounded-md bg-slate-100 border border-slate-200 min-w-[90px] flex-shrink-0">
+                    <i data-lucide="package-check" class="w-6 h-6 text-blue-700"></i>
+                    <span class="text-slate-800 text-xs font-medium leading-tight">Receiving</span>
+                    <div class="tooltip">Goods are physically unloaded, counted, and verified against the ASN using barcode scanners. <span class="wms-func">WMS: Goods Receipt, Mobile Scanning</span></div>
+                </div>
+                <div class="arrow"></div>
+                <div class="has-tooltip flex flex-col items-center text-center gap-1 p-2 rounded-md bg-slate-100 border border-slate-200 min-w-[90px] flex-shrink-0">
+                    <i data-lucide="file-down" class="w-6 h-6 text-amber-600"></i>
+                    <span class="text-slate-800 text-xs font-medium leading-tight">Receiving Results<br>ERP Download</span>
+                    <div class="tooltip">WMS sends receipt confirmation to the ERP, updating system-wide inventory levels. <span class="wms-func">WMS: Inventory Update, ERP Integration</span></div>
+                </div>
+                <div class="arrow"></div>
+                 <div class="has-tooltip flex flex-col items-center text-center gap-1 p-2 rounded-md bg-slate-100 border border-slate-200 min-w-[90px] flex-shrink-0">
+                    <i data-lucide="package-plus" class="w-6 h-6 text-blue-700"></i>
+                    <span class="text-slate-800 text-xs font-medium leading-tight">Putaway</span>
+                    <div class="tooltip">WMS directs workers to store goods in optimal locations based on predefined rules. <span class="wms-func">WMS: Putaway Rules Engine</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Crossdock Flow Section -->
+        <div class="bg-white p-4 rounded-xl shadow-md border border-slate-200 w-full">
+            <h2 class="text-base font-bold text-slate-700 mb-4 text-center">Crossdock Flow</h2>
+            <div class="workflow-steps gap-1">
+                <div id="receiving-crossdock" class="has-tooltip flex flex-col items-center text-center gap-1 p-2 rounded-md bg-slate-100 border border-slate-200 min-w-[90px] flex-shrink-0">
+                    <i data-lucide="package-check" class="w-6 h-6 text-blue-700"></i><span class="text-slate-800 text-xs font-medium leading-tight">Receiving</span>
+                    <div class="tooltip">Goods are received and immediately flagged by the WMS for an outbound order. <span class="wms-func">WMS: Cross-Dock Identification</span></div>
+                </div>
+                <div class="arrow"></div>
+                <div class="has-tooltip flex flex-col items-center text-center gap-1 p-2 rounded-md bg-slate-100 border border-slate-200 min-w-[90px] flex-shrink-0">
+                    <i data-lucide="git-fork" class="w-6 h-6 text-blue-700"></i><span class="text-slate-800 text-xs font-medium leading-tight">Cross-dock</span>
+                    <div class="tooltip">Items are moved directly from receiving to an outbound staging area, bypassing storage. <span class="wms-func">WMS: Task Management</span></div>
+                </div>
+                <div class="arrow"></div>
+                <div class="has-tooltip flex flex-col items-center text-center gap-1 p-2 rounded-md bg-slate-100 border border-slate-200 min-w-[90px] flex-shrink-0">
+                    <i data-lucide="arrow-down-up" class="w-6 h-6 text-blue-700"></i><span class="text-slate-800 text-xs font-medium leading-tight">Sorting</span>
+                    <div class="tooltip">Items are sorted by destination, order, or shipping lane in the staging area. <span class="wms-func">WMS: Sorting & Consolidation</span></div>
+                </div>
+                <div class="arrow"></div>
+                <div class="has-tooltip flex flex-col items-center text-center gap-1 p-2 rounded-md bg-slate-100 border border-slate-200 min-w-[90px] flex-shrink-0">
+                    <i data-lucide="truck" class="w-6 h-6 text-blue-700"></i><span class="text-slate-800 text-xs font-medium leading-tight">Loading</span>
+                    <div class="tooltip">Sorted goods are loaded onto outbound trucks, with WMS verifying the correct items. <span class="wms-func">WMS: Loading Verification</span></div>
+                </div>
+                <div class="arrow"></div>
+                <div class="has-tooltip flex flex-col items-center text-center gap-1 p-2 rounded-md bg-slate-100 border border-slate-200 min-w-[90px] flex-shrink-0">
+                    <i data-lucide="send" class="w-6 h-6 text-blue-700"></i><span class="text-slate-800 text-xs font-medium leading-tight">Shipping</span>
+                    <div class="tooltip">The shipment is finalized in the WMS and shipping documents are generated. <span class="wms-func">WMS: Shipment Confirmation</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Outbound Flow Section -->
+        <div class="bg-white p-4 rounded-xl shadow-md border border-slate-200 w-full">
+            <h2 class="text-base font-bold text-slate-700 mb-4 text-center">Outbound Flow</h2>
+            <div class="workflow-steps gap-1">
+                <div class="has-tooltip flex flex-col items-center text-center gap-1 p-2 rounded-md bg-slate-100 border border-slate-200 min-w-[90px] flex-shrink-0">
+                    <i data-lucide="file-up" class="w-6 h-6 text-amber-600"></i><span class="text-slate-800 text-xs font-medium leading-tight">Outbound Docs<br>ERP Upload</span>
+                    <div class="tooltip">Sales orders from the ERP are sent to the WMS, creating shipping demand. <span class="wms-func">WMS: Order Management</span></div>
+                </div>
+                <div class="arrow"></div>
+                <div class="has-tooltip flex flex-col items-center text-center gap-1 p-2 rounded-md bg-slate-100 border border-slate-200 min-w-[90px] flex-shrink-0">
+                    <i data-lucide="waves" class="w-6 h-6 text-blue-700"></i><span class="text-slate-800 text-xs font-medium leading-tight">Wave Plan</span>
+                    <div class="tooltip">WMS groups orders into logical batches (waves) for efficient picking. <span class="wms-func">WMS: Wave Planning</span></div>
+                </div>
+                <div class="arrow"></div>
+                <div class="has-tooltip flex flex-col items-center text-center gap-1 p-2 rounded-md bg-slate-100 border border-slate-200 min-w-[90px] flex-shrink-0">
+                    <i data-lucide="hand-platter" class="w-6 h-6 text-blue-700"></i><span class="text-slate-800 text-xs font-medium leading-tight">Picking</span>
+                    <div class="tooltip">WMS directs workers on the most efficient path to pick items for orders. <span class="wms-func">WMS: Picking Strategies</span></div>
+                </div>
+                <div class="arrow"></div>
+                <div class="has-tooltip flex flex-col items-center text-center gap-1 p-2 rounded-md bg-slate-100 border border-slate-200 min-w-[90px] flex-shrink-0">
+                    <i data-lucide="truck" class="w-6 h-6 text-blue-700"></i><span class="text-slate-800 text-xs font-medium leading-tight">Loading</span>
+                    <div class="tooltip">Picked goods are loaded onto correct trucks, verified by the WMS. <span class="wms-func">WMS: Loading Verification</span></div>
+                </div>
+                <div class="arrow"></div>
+                <div class="has-tooltip flex flex-col items-center text-center gap-1 p-2 rounded-md bg-slate-100 border border-slate-200 min-w-[90px] flex-shrink-0">
+                    <i data-lucide="send" class="w-6 h-6 text-blue-700"></i><span class="text-slate-800 text-xs font-medium leading-tight">Shipping</span>
+                    <div class="tooltip">Shipment is confirmed, labels are printed, and the ERP is updated. <span class="wms-func">WMS: Shipment Confirmation</span></div>
+                </div>
+                <div class="arrow"></div>
+                <div class="has-tooltip flex flex-col items-center text-center gap-1 p-2 rounded-md bg-slate-100 border border-slate-200 min-w-[90px] flex-shrink-0">
+                    <i data-lucide="file-down" class="w-6 h-6 text-amber-600"></i><span class="text-slate-800 text-xs font-medium leading-tight">Outbound Docs<br>ERP Download</span>
+                    <div class="tooltip">WMS sends shipment confirmation and tracking info back to the ERP. <span class="wms-func">WMS: Inventory Update, ERP Integration</span></div>
+                </div>
+            </div>
+        </div>
+        
+        <svg id="connector-svg" class="absolute top-0 left-0 w-full h-full" style="pointer-events: none;"></svg>
+
+    </div>
+    <script>
+        lucide.createIcons();
+
+        function drawConnectingLine() {
+            const svg = document.getElementById('connector-svg');
+            const container = document.getElementById('main-container');
+            const startEl = document.getElementById('pre-receiving-inbound');
+            const endEl = document.getElementById('receiving-crossdock');
+
+            svg.innerHTML = '';
+
+            if (!startEl || !endEl || !container) return;
+
+            const containerRect = container.getBoundingClientRect();
+            const startRect = startEl.getBoundingClientRect();
+            const endRect = endEl.getBoundingClientRect();
+
+            const startX = startRect.left + startRect.width / 2 - containerRect.left;
+            const startY = startRect.bottom - containerRect.top;
+            
+            const endX = endRect.left + endRect.width / 2 - containerRect.left;
+            const endY = endRect.top - containerRect.top;
+
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            const cornerY = startY + (endY - startY) / 2;
+            
+            const pathData = `M ${startX} ${startY} V ${cornerY} H ${endX} V ${endY}`;
+
+            path.setAttribute('d', pathData);
+            path.setAttribute('stroke', '#fb923c'); // orange-400
+            path.setAttribute('stroke-width', '2');
+            path.setAttribute('fill', 'none');
+            path.setAttribute('stroke-dasharray', '4 4');
+            
+            const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+            arrow.setAttribute('points', `${endX-4},${endY-6} ${endX+4},${endY-6} ${endX},${endY}`);
+            arrow.setAttribute('fill', '#fb923c');
+
+            svg.appendChild(path);
+            svg.appendChild(arrow);
+        }
+
+        function initializeTooltips() {
+            const tooltipElements = document.querySelectorAll('.has-tooltip');
+
+            tooltipElements.forEach(el => {
+                const tooltip = el.querySelector('.tooltip');
+                if (!tooltip) return;
+
+                el.addEventListener('mouseenter', () => {
+                    tooltip.classList.add('show');
+                    
+                    // Check and adjust tooltip position
+                    const tooltipRect = tooltip.getBoundingClientRect();
+                    
+                    // Reset styles before recalculating
+                    tooltip.style.left = '50%';
+                    tooltip.style.transform = 'translateX(-50%)';
+
+                    // Check left boundary
+                    if (tooltipRect.left < 0) {
+                        tooltip.style.left = '0';
+                        tooltip.style.transform = 'translateX(0)';
+                    }
+
+                    // Check right boundary
+                    const screenWidth = window.innerWidth;
+                    if (tooltipRect.right > screenWidth) {
+                        tooltip.style.left = 'auto';
+                        tooltip.style.right = '0';
+                        tooltip.style.transform = 'translateX(0)';
+                    }
+                });
+
+                el.addEventListener('mouseleave', () => {
+                    tooltip.classList.remove('show');
+                    // Reset styles for next time
+                    tooltip.style.left = '50%';
+                    tooltip.style.right = 'auto';
+                    tooltip.style.transform = 'translateX(-50%)';
+                });
+            });
+        }
+
+        window.addEventListener('load', () => {
+            drawConnectingLine();
+            initializeTooltips();
+        });
+        window.addEventListener('resize', drawConnectingLine);
+
+    </script>
+</body>
+</html>
