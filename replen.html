@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WMS Replenishment Methods - Comparison</title>
+    <style>
+        /* --- Basic Setup --- */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #333;
+        }
+
+        /* --- Main Container --- */
+        .container {
+            width: 900px;
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            padding: 40px;
+            box-sizing: border-box;
+            margin-bottom: 30px;
+        }
+        
+        h1, h2, h3 {
+            text-align: center;
+        }
+        h1 { font-size: 2.8em; color: #0073b1; margin-bottom: 20px; }
+        h2 { font-size: 2.2em; color: #1e3a56; margin-top: 0; margin-bottom: 10px;}
+        h3 { font-size: 1.5em; color: #333; margin-top: 0; margin-bottom: 30px; border-bottom: 2px solid #eee; padding-bottom: 15px;}
+        p { font-size: 1.1em; line-height: 1.6; text-align: center; max-width: 80%; margin: 0 auto 20px auto; }
+        
+        /* --- Static Diagram Styling --- */
+        .static-diagram-container {
+            border: 2px solid #ccc; 
+            width: 80%; 
+            text-align: center; 
+            padding: 10px; 
+            background: #f9f9f9;
+            margin: 0 auto;
+        }
+        .static-diagram-zone {
+            border: 2px dashed #999; 
+            padding: 15px; 
+            margin-bottom: 10px;
+        }
+        .static-diagram-arrow {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        /* --- Canvas & Button Styling --- */
+        .canvas-container {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+        canvas {
+            background-color: #f9f9f9;
+            border: 2px solid #ccc;
+            border-radius: 5px;
+            display: block;
+        }
+        .start-btn {
+            background-color: #0073b1;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 10px 20px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            width: 150px; /* Give a fixed width */
+        }
+        .start-btn:hover {
+            background-color: #005a8c;
+        }
+        .start-btn.stop {
+            background-color: #d83b01; /* Red color for stop */
+        }
+        .start-btn.stop:hover {
+            background-color: #a82a00;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Method 1: Regular Replenishment (Min/Max)</h1>
+        
+        <h3>Part 1: The Static Layout</h3>
+        <p>This process is triggered when inventory in the <b>Forward Pick Location</b> drops below a set minimum level.</p>
+        <div class="static-diagram-container">
+            <div class="static-diagram-zone" style="background: #e0f7fa;"><b>BULK STORAGE AREA</b><br>(Reserve Pallets)</div>
+            <div class="static-diagram-arrow" style="color: #00796b;">&darr;</div>
+            <div class="static-diagram-zone" style="background: #ffecb3;"><b>FORWARD PICK LOCATION</b><br>(Where pickers work from)<br>(Where Items are hard tied to a location)</div>
+             <div class="static-diagram-arrow" style="color: #c2185b;">&darr;</div>
+            <div class="static-diagram-zone" style="background: #c8e6c9; margin-bottom: 0;"><b>PACKING & SHIPPING</b><br>(Picker drops items here)</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h3>Part 2: The Live Animation (Min/Max)</h3>
+        <p>Watch how the picker's activity triggers the replenishment task only after the minimum threshold is crossed.</p>
+        <div class="canvas-container">
+            <canvas id="regularReplenishmentCanvas" width="800" height="400"></canvas>
+            <button id="startRegularAnimBtn" class="start-btn">Start Animation</button>
+        </div>
+    </div>
+
+    <hr style="width: 80%; border: 1px solid #ddd; margin: 20px 0 40px 0;">
+
+    <div class="container">
+        <h1>Method 2: Proactive Replenishment (Forecast/Order Based)</h1>
+        
+        <h3>Part 1: The Static Layout</h3>
+        <p>A planner <b>manually pushes</b> replenishment tasks based on analyzing future orders or forecast data to top off forward pick locations before they run low.</p>
+        <div class="static-diagram-container">
+            <div class="static-diagram-zone" style="background: #e0f7fa;"><b>BULK STORAGE AREA</b><br>(Reserve Pallets)</div>
+            <div class="static-diagram-arrow" style="color: #4a148c;">&darr;</div>
+            <div class="static-diagram-zone" style="background: #ffecb3; margin-bottom: 0;"><b>FORWARD PICK LOCATION</b><br>(Topped off before picking begins)</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h3>Part 2: The Live Animation (Proactive)</h3>
+        <p>Watch how a planner's review generates tasks to top off locations, independent of picker activity.</p>
+        <div class="canvas-container">
+            <canvas id="proactiveReplenishmentCanvas" width="800" height="400"></canvas>
+            <button id="startProactiveAnimBtn" class="start-btn">Start Animation</button>
+        </div>
+    </div>
+
+    <hr style="width: 80%; border: 1px solid #ddd; margin: 20px 0 40px 0;">
+
+    <div class="container">
+        <h1>Method 3: Demand Replenishment (Speed Pick)</h1>
+        
+        <h3>Part 1: The Static Warehouse Layout</h3>
+        <p>This "just-in-time" process is triggered by incoming customer orders needing more stock than is available in the <b>Speed Pick Zone</b>.</p>
+        <div class="static-diagram-container">
+            <div class="static-diagram-zone" style="background: #e3f2fd;"><b>RESERVE / BULK STORAGE</b><br>(High Racks, Full Pallets)</div>
+            <div class="static-diagram-arrow" style="color: #0073b1;">&darr;</div>
+            <div class="static-diagram-zone" style="background: #fff9c4;"><b>SPEED PICK ZONE</b><br>(Fastest Movers, Floor Level, Near Shipping)<br>(Where Items are assigned to a zone with free locations)</div>
+            <div class="static-diagram-arrow" style="color: #d83b01;">&darr;</div>
+            <div class="static-diagram-zone" style="background: #c8e6c9; margin-bottom: 0;"><b>PACKING & SHIPPING</b><br>(Orders Finalized and Shipped)</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h3>Part 2: The Live Animation (Demand)</h3>
+        <p>This animation shows the choreographed movements of the replenisher and picker, coordinated by the WMS.</p>
+        <div class="canvas-container">
+            <canvas id="demandReplenishmentCanvas" width="800" height="400"></canvas>
+            <button id="startDemandAnimBtn" class="start-btn">Start Animation</button>
+        </div>
+    </div>
+
+    <script>
+        // --- UNIVERSAL DRAWING FUNCTIONS ---
+        function drawForklift(ctx, r) {
+            ctx.fillStyle = r.color;
+            ctx.fillRect(r.x, r.y, r.w, r.h);
+            ctx.fillRect(r.x + r.w * 0.6, r.y - r.h * 0.8, r.w * 0.4, r.h * 1.2);
+            ctx.fillRect(r.x - r.w * 0.5, r.y + r.h * 0.8, r.w * 0.7, r.h * 0.2);
+            ctx.beginPath();
+            ctx.arc(r.x + r.w * 0.2, r.y + r.h * 1.2, r.h * 0.4, 0, Math.PI * 2);
+            ctx.arc(r.x + r.w * 0.8, r.y + r.h * 1.2, r.h * 0.4, 0, Math.PI * 2);
+            ctx.fillStyle = '#333';
+            ctx.fill();
+        }
+
+        function drawPerson(ctx, p) {
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y - p.r, p.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p.x, p.y + p.r * 2);
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 12px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('Picker', p.x, p.y - p.r * 2.8);
+        }
+
+        function drawStatus(ctx, text, color, y, canvasWidth) {
+            ctx.fillStyle = color;
+            ctx.font = 'bold 16px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(text, canvasWidth / 2, y);
+        }
+
+        function drawZoneWithBottomText(ctx, zone) {
+            ctx.fillStyle = zone.color;
+            ctx.fillRect(zone.x, zone.y, zone.w, zone.h);
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 14px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(zone.label, zone.x + zone.w / 2, zone.y + zone.h - 10);
+        }
+
+        // --- ANIMATION 1: REGULAR REPLENISHMENT (MIN/MAX) ---
+        let regularAnimationController = null;
+        const regularBtn = document.getElementById('startRegularAnimBtn');
+        regularBtn.addEventListener('click', () => {
+            if (regularAnimationController) {
+                cancelAnimationFrame(regularAnimationController);
+                regularAnimationController = null;
+                regularBtn.textContent = 'Start Animation';
+                regularBtn.classList.remove('stop');
+            } else {
+                startRegularAnimation();
+                regularBtn.textContent = 'Stop Animation';
+                regularBtn.classList.add('stop');
+            }
+        });
+
+        function startRegularAnimation() {
+            const canvas = document.getElementById('regularReplenishmentCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            
+            const zones = {
+                bulk: { x: 10, y: 10, w: 780, h: 100, color: '#e0f7fa', label: 'BULK STORAGE' },
+                forwardPick: { x: 10, y: 130, w: 385, h: 260, color: '#ffecb3', label: 'FORWARD PICK' },
+                shipping: { x: 405, y: 130, w: 385, h: 260, color: '#c8e6c9', label: 'PACKING & SHIPPING' }
+            };
+
+            const inventory = {
+                max: 10, current: 10, min: 8,
+                itemWidth: 20, itemHeight: 20,
+                x: zones.forwardPick.x + 20, y: zones.forwardPick.y + 40
+            };
+
+            let replenisher, picker, product, pickedItem;
+
+            function reset() {
+                replenisher = { x: 750, y: 50, w: 40, h: 20, color: '#00796b', speed: 2, state: 'idle', home: {x: 750, y: 50} };
+                picker = { x: 750, y: 280, r: 10, color: '#c2185b', speed: 2, state: 'going_to_pick', home: {x: 750, y: 280} };
+                product = { x: 100, y: 50, w: 15, h: 15, color: '#512da8', visible: false };
+                pickedItem = { visible: false, x: 0, y: 0 };
+                inventory.current = inventory.max;
+            }
+
+            function drawInventory() {
+                for (let i = 0; i < inventory.current; i++) {
+                    ctx.fillStyle = '#f57f17';
+                    ctx.fillRect(inventory.x + i * (inventory.itemWidth + 5), inventory.y, inventory.itemWidth, inventory.itemHeight);
+                }
+                const minX = inventory.x + inventory.min * (inventory.itemWidth + 5) - 2.5;
+                ctx.strokeStyle = '#d32f2f';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(minX, inventory.y - 10);
+                ctx.lineTo(minX, inventory.y + inventory.itemHeight + 10);
+                ctx.stroke();
+                ctx.fillStyle = '#d32f2f';
+                ctx.fillText('MIN', minX, inventory.y - 15);
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                Object.values(zones).forEach(zone => drawZoneWithBottomText(ctx, zone));
+                
+                const pickTargetX = inventory.x + (inventory.current - 1) * (inventory.itemWidth + 5);
+                const shippingTargetX = zones.shipping.x + 50;
+
+                if (picker.state === 'going_to_pick') {
+                    if (picker.x > pickTargetX) picker.x -= picker.speed;
+                    else if (inventory.current > 0) {
+                        inventory.current--;
+                        pickedItem.visible = true;
+                        picker.state = 'delivering_to_shipping';
+                    }
+                } else if (picker.state === 'delivering_to_shipping') {
+                    if (picker.x < shippingTargetX) picker.x += picker.speed;
+                    else {
+                         pickedItem.visible = false;
+                         picker.state = 'returning';
+                    }
+                } else if (picker.state === 'returning') {
+                    if (picker.x < picker.home.x) picker.x += picker.speed;
+                    else if (inventory.current > 0) picker.state = 'going_to_pick';
+                }
+                
+                if(pickedItem.visible) {
+                    pickedItem.x = picker.x + 5;
+                    pickedItem.y = picker.y + 5;
+                }
+
+                if (inventory.current <= inventory.min && replenisher.state === 'idle') {
+                    replenisher.state = 'fetching_x';
+                }
+                
+                if (replenisher.state !== 'idle') {
+                    drawStatus(ctx, 'Min threshold reached! Replenishment task created.', '#d32f2f', 120, canvas.width);
+                }
+                
+                const dropOffX = inventory.x + inventory.max * (inventory.itemWidth + 5);
+                const dropOffY = inventory.y;
+
+                if (replenisher.state === 'fetching_x') {
+                    if (replenisher.x > product.x) replenisher.x -= replenisher.speed;
+                    else {
+                        product.visible = true;
+                        replenisher.state = 'delivering_y';
+                    }
+                } else if (replenisher.state === 'delivering_y') {
+                    if (replenisher.y < dropOffY) replenisher.y += replenisher.speed;
+                    else replenisher.state = 'delivering_x';
+                } else if (replenisher.state === 'delivering_x') {
+                    if (replenisher.x < dropOffX) replenisher.x += replenisher.speed;
+                    else {
+                        product.visible = false;
+                        inventory.current = inventory.max;
+                        replenisher.state = 'returning_y';
+                    }
+                } else if (replenisher.state === 'returning_y') {
+                    if (replenisher.y > replenisher.home.y) replenisher.y -= replenisher.speed;
+                    else replenisher.state = 'returning_x';
+                } else if (replenisher.state === 'returning_x') {
+                    if (replenisher.x < replenisher.home.x) replenisher.x += replenisher.speed;
+                    else replenisher.state = 'idle';
+                }
+
+                if (product.visible) {
+                    product.x = replenisher.x - 20;
+                    product.y = replenisher.y + 15;
+                }
+
+                drawInventory();
+                drawPerson(ctx, picker);
+                drawForklift(ctx, replenisher);
+                if (product.visible) {
+                    ctx.fillStyle = product.color;
+                    ctx.fillRect(product.x, product.y, product.w, product.h);
+                }
+                if (pickedItem.visible) {
+                    ctx.fillStyle = '#f57f17';
+                    ctx.fillRect(pickedItem.x, pickedItem.y, inventory.itemWidth, inventory.itemHeight);
+                }
+
+                regularAnimationController = requestAnimationFrame(animate);
+            }
+            
+            reset();
+            animate();
+        }
+
+        // --- ANIMATION 2: PROACTIVE REPLENISHMENT ---
+        let proactiveAnimationController = null;
+        const proactiveBtn = document.getElementById('startProactiveAnimBtn');
+        proactiveBtn.addEventListener('click', () => {
+            if (proactiveAnimationController) {
+                cancelAnimationFrame(proactiveAnimationController);
+                proactiveAnimationController = null;
+                proactiveBtn.textContent = 'Start Animation';
+                proactiveBtn.classList.remove('stop');
+            } else {
+                startProactiveAnimation();
+                proactiveBtn.textContent = 'Stop Animation';
+                proactiveBtn.classList.add('stop');
+            }
+        });
+
+        function startProactiveAnimation() {
+            const canvas = document.getElementById('proactiveReplenishmentCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            const zones = {
+                bulk: { x: 10, y: 10, w: 385, h: 380, color: '#e0f7fa', label: 'BULK STORAGE' },
+                forwardPick: { x: 405, y: 10, w: 385, h: 380, color: '#ffecb3', label: 'FORWARD PICK LOCATION' }
+            };
+
+            let replenisher, startTime, planner, bulkInventory, forwardInventory, carriedBoxes;
+            const boxSize = 20;
+            const boxGap = 5;
+
+            function reset() {
+                startTime = null;
+                replenisher = { x: 50, y: 200, w: 40, h: 20, color: '#4a148c', speed: 2, state: 'idle', home: {x: 50, y: 200} };
+                planner = { state: 'planning' };
+                
+                bulkInventory = [];
+                for(let i = 0; i < 5; i++) {
+                    for(let j = 0; j < 5; j++) {
+                        bulkInventory.push({x: zones.bulk.x + 100 + i * (boxSize + boxGap), y: zones.bulk.y + 100 + j * (boxSize + boxGap)});
+                    }
+                }
+
+                forwardInventory = [];
+                 for(let i = 0; i < 2; i++) {
+                    for(let j = 0; j < 5; j++) {
+                        forwardInventory.push({x: zones.forwardPick.x + 50 + i * (boxSize + boxGap), y: zones.forwardPick.y + 100 + j * (boxSize + boxGap)});
+                    }
+                }
+                carriedBoxes = [];
+            }
+            
+            function drawInventoryBoxes() {
+                ctx.fillStyle = '#a1887f';
+                [...bulkInventory, ...forwardInventory, ...carriedBoxes].forEach(box => {
+                    ctx.fillRect(box.x, box.y, boxSize, boxSize);
+                });
+            }
+
+            function animate(timestamp) {
+                if (!startTime) startTime = timestamp;
+                const elapsedTime = timestamp - startTime;
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                Object.values(zones).forEach(zone => drawZoneWithBottomText(ctx, zone));
+
+                if (planner.state === 'planning') {
+                    drawStatus(ctx, 'Trigger Proactive replenishment', '#4a148c', 100, canvas.width);
+                    if (elapsedTime > 3000) {
+                        planner.state = 'checking';
+                    }
+                } else if (planner.state === 'checking') {
+                    drawStatus(ctx, 'Replenishment routine checks order/forecast...', '#4a148c', 100, canvas.width);
+                    if (elapsedTime > 6000) {
+                        planner.state = 'triggered';
+                    }
+                } else if (planner.state === 'triggered' || planner.state === 'done') {
+                    drawStatus(ctx, 'Replenishment tasks released!', '#4a148c', 100, canvas.width);
+                    // NEW: Display the requirement text
+                    drawStatus(ctx, 'Forecast Requires 15 Items', '#333', zones.forwardPick.y + 40, canvas.width);
+                    if (elapsedTime > 8000 && planner.state === 'triggered') {
+                        planner.state = 'done';
+                        replenisher.state = 'fetching';
+                    }
+                }
+
+                const pickUpTargetX = bulkInventory.length > 0 ? bulkInventory[bulkInventory.length - 4].x - 30 : replenisher.home.x;
+                const dropOffX = zones.forwardPick.x + 50 + 2 * (boxSize + boxGap);
+
+                if (replenisher.state === 'fetching') {
+                    if (replenisher.x < pickUpTargetX) replenisher.x += replenisher.speed;
+                    else {
+                        // Pick up 5 boxes to fill the location
+                        for(let i=0; i<5; i++){
+                            if(bulkInventory.length > 0) carriedBoxes.push(bulkInventory.pop());
+                        }
+                        replenisher.state = 'delivering';
+                    }
+                } else if (replenisher.state === 'delivering') {
+                    if (replenisher.x < dropOffX) replenisher.x += replenisher.speed;
+                    else {
+                        // Drop boxes
+                        while(carriedBoxes.length > 0) {
+                            const box = carriedBoxes.pop();
+                            const col = 2;
+                            const row = (forwardInventory.length - 10);
+                            box.x = zones.forwardPick.x + 50 + col * (boxSize + boxGap);
+                            box.y = zones.forwardPick.y + 100 + row * (boxSize + boxGap);
+                            forwardInventory.push(box);
+                        }
+                        drawStatus(ctx, 'Location Topped Off!', '#004d40', 350, canvas.width);
+                        replenisher.state = 'returning';
+                    }
+                } else if (replenisher.state === 'returning') {
+                    if (replenisher.x > replenisher.home.x) replenisher.x -= replenisher.speed;
+                    else replenisher.state = 'idle';
+                }
+
+                carriedBoxes.forEach((box, i) => {
+                    box.x = replenisher.x + 10;
+                    box.y = replenisher.y - i * (boxSize - 5);
+                });
+
+                drawInventoryBoxes();
+                drawForklift(ctx, replenisher);
+
+                if (elapsedTime > 20000) reset();
+
+                proactiveAnimationController = requestAnimationFrame(animate);
+            }
+
+            reset();
+            animate();
+        }
+
+
+        // --- ANIMATION 3: DEMAND REPLENISHMENT ---
+        let demandAnimationController = null;
+        const demandBtn = document.getElementById('startDemandAnimBtn');
+        demandBtn.addEventListener('click', () => {
+            if (demandAnimationController) {
+                cancelAnimationFrame(demandAnimationController);
+                demandAnimationController = null;
+                demandBtn.textContent = 'Start Animation';
+                demandBtn.classList.remove('stop');
+            } else {
+                startDemandAnimation();
+                demandBtn.textContent = 'Stop Animation';
+                demandBtn.classList.add('stop');
+            }
+        });
+
+        function startDemandAnimation() {
+            const canvas = document.getElementById('demandReplenishmentCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            
+            const zones = {
+                reserve: { x: 10, y: 10, w: 780, h: 80, color: '#e3f2fd', label: 'RESERVE / BULK STORAGE' },
+                speedPick: { x: 10, y: 150, w: 380, h: 120, color: '#fff9c4', label: 'SPEED PICK ZONE' },
+                shipping: { x: 410, y: 150, w: 380, h: 240, color: '#c8e6c9', label: 'PACKING & SHIPPING' }
+            };
+
+            let replenisher, picker, product, startTime;
+
+            function reset() {
+                startTime = null;
+                replenisher = { x: 750, y: 50, w: 40, h: 20, color: '#f57c00', speed: 2 };
+                picker = { x: 50, y: 350, r: 10, color: '#0288d1', speed: 1.5 };
+                product = { x: 200, y: 50, w: 15, h: 15, color: '#7b1fa2', state: 'demand_wave' };
+            }
+            
+            function animate(timestamp) {
+                if (!startTime) startTime = timestamp;
+                const elapsedTime = timestamp - startTime;
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                Object.values(zones).forEach(zone => drawZoneWithBottomText(ctx, zone));
+                
+                if (product.state === 'demand_wave') {
+                    const waveSize = 50 + Math.sin(elapsedTime / 200) * 5;
+                    ctx.fillStyle = 'rgba(216, 59, 1, 0.5)';
+                    ctx.fillRect(zones.shipping.x + zones.shipping.w/2 - waveSize/2, zones.shipping.y + zones.shipping.h/2 - waveSize/2, waveSize, waveSize);
+                    drawStatus(ctx, 'New Demand Wave Arrives!', '#d83b01', 350, canvas.width);
+                    if (elapsedTime > 3000) {
+                        product.state = 'allocating';
+                    }
+                } else if (product.state === 'allocating') {
+                    drawStatus(ctx, 'Allocating Orders... Replenishment Required!', '#d83b01', 350, canvas.width);
+                    if (elapsedTime > 5000) {
+                        product.state = 'tasks_created';
+                    }
+                }
+
+                if (product.state === 'with_replenisher') {
+                    product.x = replenisher.x - 20;
+                    product.y = replenisher.y + 15;
+                } else if (product.state === 'with_picker') {
+                    product.x = picker.x + 10;
+                    product.y = picker.y + 5;
+                }
+
+                if (product.state === 'tasks_created') {
+                    drawStatus(ctx, 'WMS creates Replenishment & Pick tasks', '#333', 120, canvas.width);
+                    if (replenisher.x > product.x + 20) replenisher.x -= replenisher.speed;
+                    else product.state = 'with_replenisher';
+                }
+
+                if (product.state === 'with_replenisher') {
+                    const targetY = zones.speedPick.y + 40;
+                    const targetX = zones.speedPick.x + zones.speedPick.w - 80;
+                    if (replenisher.y < targetY) replenisher.y += replenisher.speed;
+                    else if (replenisher.x > targetX) replenisher.x -= replenisher.speed;
+                    else product.state = 'at_speedpick';
+                }
+
+                if (elapsedTime > 6000 && product.state === 'at_speedpick') {
+                    const dx = product.x - picker.x, dy = product.y - picker.y;
+                    if (Math.sqrt(dx*dx + dy*dy) > 15) {
+                        const angle = Math.atan2(dy, dx);
+                        picker.x += Math.cos(angle) * picker.speed;
+                        picker.y += Math.sin(angle) * picker.speed;
+                    } else product.state = 'with_picker';
+                }
+
+                if (product.state === 'with_picker') {
+                    drawStatus(ctx, 'Picker retrieves item just-in-time!', '#0288d1', 300, canvas.width);
+                    const target = { x: zones.shipping.x + zones.shipping.w / 2, y: zones.shipping.y + zones.shipping.h / 2 };
+                    const dx = target.x - picker.x, dy = target.y - picker.y;
+                    if (Math.sqrt(dx*dx + dy*dy) > picker.speed) {
+                        const angle = Math.atan2(dy, dx);
+                        picker.x += Math.cos(angle) * picker.speed;
+                        picker.y += Math.sin(angle) * picker.speed;
+                    } else product.state = 'shipped';
+                }
+                
+                if (product.state === 'shipped') {
+                     drawStatus(ctx, 'Order Complete! Ready for Shipping.', '#1b5e20', 380, canvas.width);
+                }
+
+                drawForklift(ctx, replenisher);
+                drawPerson(ctx, picker);
+                if (product.state !== 'shipped' && product.state !== 'demand_wave' && product.state !== 'allocating') {
+                    ctx.fillStyle = product.color;
+                    ctx.fillRect(product.x, product.y, product.w, product.h);
+                }
+
+                if (elapsedTime > 20000) reset();
+                
+                demandAnimationController = requestAnimationFrame(animate);
+            }
+            
+            reset();
+            animate();
+        }
+    </script>
+
+</body>
+</html>
